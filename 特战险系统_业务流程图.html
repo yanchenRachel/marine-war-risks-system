@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>特战险经纪系统 · 业务全景图</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: #f0f2f5;
+    color: #1a1a2e;
+    padding: 40px 20px;
+  }
+  .page {
+    max-width: 1400px;
+    margin: 0 auto;
+  }
+  h1 {
+    text-align: center;
+    font-size: 28px;
+    color: #0b2b4a;
+    margin-bottom: 8px;
+    letter-spacing: 2px;
+  }
+  .subtitle {
+    text-align: center;
+    color: #5a6d80;
+    font-size: 14px;
+    margin-bottom: 40px;
+  }
+  .diagram-section {
+    background: #fff;
+    border-radius: 16px;
+    box-shadow: 0 2px 16px rgba(0,0,0,0.06);
+    padding: 32px 28px 20px;
+    margin-bottom: 36px;
+  }
+  .diagram-section h2 {
+    font-size: 18px;
+    color: #0b2b4a;
+    margin-bottom: 4px;
+    padding-left: 12px;
+    border-left: 3px solid #1a6fb5;
+  }
+  .diagram-section .desc {
+    font-size: 13px;
+    color: #7a8a9a;
+    margin-bottom: 16px;
+    padding-left: 16px;
+  }
+  canvas {
+    display: block;
+    margin: 0 auto;
+    border-radius: 8px;
+  }
+  .legend {
+    display: flex;
+    justify-content: center;
+    gap: 24px;
+    margin-top: 16px;
+    flex-wrap: wrap;
+  }
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: #5a6d80;
+  }
+  .legend-dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 3px;
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+<h1>船舶附加战争险（特战险）经纪系统</h1>
+<p class="subtitle">业务全景图 · 端到端流程可视化</p>
+
+<!-- ====== 图1：端到端业务全景 ====== -->
+<div class="diagram-section">
+  <h2>一、端到端业务全景</h2>
+  <p class="desc">从船东询价到财务结算的六阶段全链路，以批次（Batch）为核心组织单元</p>
+  <canvas id="c1" width="1300" height="520"></canvas>
+  <div class="legend">
+    <span class="legend-item"><span class="legend-dot" style="background:#1a6fb5"></span> 经纪公司系统</span>
+    <span class="legend-item"><span class="legend-dot" style="background:#e8913a"></span> 船东（客户）</span>
+    <span class="legend-item"><span class="legend-dot" style="background:#2d8c4a"></span> 保险公司</span>
+    <span class="legend-item"><span class="legend-dot" style="background:#7b4fbf"></span> 外部数据/条款库</span>
+    <span class="legend-item"><span class="legend-dot" style="background:#c44545"></span> 财务结算</span>
+  </div>
+</div>
+
+<!-- ====== 图2：批次单证结构 ====== -->
+<div class="diagram-section">
+  <h2>二、批次（Batch）单证结构</h2>
+  <p class="desc">一个批次 = 一次完整的保险业务，同时产出客户侧 Schedule 和保险公司侧 Placement</p>
+  <canvas id="c2" width="1300" height="500"></canvas>
+</div>
+
+<!-- ====== 图3：排分与财务收付 ====== -->
+<div class="diagram-section">
+  <h2>三、排分机制 & 财务资金流向</h2>
+  <p class="desc">Co-broker 共同经纪人协作排分 + 保费/佣金/服务费三线资金流转</p>
+  <canvas id="c3" width="1300" height="620"></canvas>
+</div>
+
+<!-- ====== 图4：出单执行流程 ====== -->
+<div class="diagram-section">
+  <h2>四、出单执行流程（八步）</h2>
+  <p class="desc">船东确认 + 排分完成 → 条款库调用 → 字段填充 → 单证组装 → 制裁筛查 → PDF生成 → 分发</p>
+  <canvas id="c4" width="1300" height="440"></canvas>
+</div>
+
+<!-- ====== 图5：理赔协调流程 ====== -->
+<div class="diagram-section">
+  <h2>五、理赔协调流程</h2>
+  <p class="desc">经纪公司作为船东代理人，全程协调船东、检验机构与保险公司之间的理赔处理</p>
+  <canvas id="c5" width="1300" height="460"></canvas>
+</div>
+
+</div>
+
+<script>
+// ============ Canvas 绘制工具函数 ============
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.lineTo(x + w - r, y);
+  ctx.arcTo(x + w, y, x + w, y + r, r);
+  ctx.lineTo(x + w, y + h - r);
+  ctx.arcTo(x + w, y + h, x + w - r, y + h, r);
+  ctx.lineTo(x + r, y + h);
+  ctx.arcTo(x, y + h, x, y + h - r, r);
+  ctx.lineTo(x, y + r);
+  ctx.arcTo(x, y, x + r, y, r);
+  ctx.closePath();
+}
+
+function drawBox(ctx, x, y, w, h, color, text, textColor, fontSize) {
+  ctx.fillStyle = color;
+  roundRect(ctx, x, y, w, h, 8);
+  ctx.fill();
+  if (text) {
+    ctx.fillStyle = textColor || '#fff';
+    ctx.font = (fontSize || 13) + 'px "PingFang SC","Microsoft YaHei",sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    // handle multi-line
+    var lines = text.split('\n');
+    var lineH = (fontSize || 13) + 4;
+    var startY = y + h/2 - (lines.length-1)*lineH/2;
+    lines.forEach(function(l, i) {
+      ctx.fillText(l, x + w/2, startY + i*lineH);
+    });
+  }
+}
+
+function drawArrow(ctx, x1, y1, x2, y2, color, width) {
+  ctx.strokeStyle = color || '#8899aa';
+  ctx.lineWidth = width || 2;
+  ctx.beginPath();
+  ctx.moveTo(x1, y1);
+  ctx.lineTo(x2, y2);
+  ctx.stroke();
+  // arrowhead
+  var angle = Math.atan2(y2 - y1, x2 - x1);
+  var len = 10;
+  ctx.fillStyle = color || '#8899aa';
+  ctx.beginPath();
+  ctx.moveTo(x2, y2);
+  ctx.lineTo(x2 - len * Math.cos(angle - 0.5), y2 - len * Math.sin(angle - 0.5));
+  ctx.lineTo(x2 - len * Math.cos(angle + 0.5), y2 - len * Math.sin(angle + 0.5));
+  ctx.closePath();
+  ctx.fill();
+}
+
+function drawLine(ctx, points, color, width, dash) {
+  ctx.strokeStyle = color || '#8899aa';
+  ctx.lineWidth = width || 2;
+  if (dash) ctx.setLineDash(dash);
+  else ctx.setLineDash([]);
+  ctx.beginPath();
+  ctx.moveTo(points[0][0], points[0][1]);
+  for (var i = 1; i < points.length; i++) {
+    ctx.lineTo(points[i][0], points[i][1]);
+  }
+  ctx.stroke();
+  ctx.setLineDash([]);
+}
+
+function drawArrowV(ctx, x1, y1, x2, y2, color, width) {
+  drawLine(ctx, [[x1,y1],[x2,y2]], color, width);
+  var angle = Math.atan2(y2 - y1, x2 - x1);
+  var len = 10;
+  ctx.fillStyle = color || '#8899aa';
+  ctx.beginPath();
+  ctx.moveTo(x2, y2);
+  ctx.lineTo(x2 - len*Math.cos(angle-0.5), y2 - len*Math.sin(angle-0.5));
+  ctx.lineTo(x2 - len*Math.cos(angle+0.5), y2 - len*Math.sin(angle+0.5));
+  ctx.closePath();
+  ctx.fill();
+}
+
+function drawDashedBox(ctx, x, y, w, h, color, r) {
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 1.5;
+  ctx.setLineDash([6, 4]);
+  roundRect(ctx, x, y, w, h, r || 8);
+  ctx.stroke();
+  ctx.setLineDash([]);
+}
+
+function drawLabel(ctx, x, y, text, color, size) {
+  ctx.fillStyle = color || '#333';
+  ctx.font = (size || 12) + 'px "PingFang SC","Microsoft YaHei",sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text, x, y);
+}
+
+// ============================================================
+// 图1：端到端业务全景
+// ============================================================
+(function() {
+  var c = document.getElementById('c1');
+  var ctx = c.getContext('2d');
+  var W = 1300, H = 520;
+
+  // 背景
+  ctx.fillStyle = '#fafbfc';
+  ctx.fillRect(0, 0, W, H);
+
+  // 顶部三个角色
+  var brokerX = 550, shipX = 200, insX = 980;
+  // 角色条
+  drawBox(ctx, 60, 22, 180, 36, '#e8913a', '🚢  船东 (Shipowner)', '#fff', 13);
+  drawBox(ctx, brokerX - 60, 22, 340, 36, '#1a6fb5', '🏢  保险经纪公司 (Insurance Broker)', '#fff', 13);
+  drawBox(ctx, insX - 40, 22, 220, 36, '#2d8c4a', '🏦  保险公司 (Insurer)', '#fff', 13);
+
+  // 六阶段主流程 —— 横轴
+  var stages = ['询  价','报  价','确  认','排  分','出  单','财务收付'];
+  var stageX = [130, 290, 450, 610, 790, 970];
+  var stageY = 82;
+  var stageW = 120, stageH = 34;
+
+  // 阶段背景条
+  ctx.fillStyle = '#e8f0f8';
+  roundRect(ctx, 80, stageY - 4, 1090, stageH + 8, 8);
+  ctx.fill();
+
+  for (var i = 0; i < stages.length; i++) {
+    var sc = i < 3 ? '#1a6fb5' : (i < 5 ? '#1a6fb5' : '#c44545');
+    drawBox(ctx, stageX[i], stageY, stageW, stageH, sc, stages[i], '#fff', 13);
+    if (i < 5) {
+      drawArrow(ctx, stageX[i] + stageW + 2, stageY + stageH/2, stageX[i+1] - 2, stageY + stageH/2, '#8899aa', 2);
+    }
+  }
+
+  // ---- 第一阶段: 询价 ----
+  // 船东 → 经纪
+  drawArrow(ctx, shipX - 40, 155, brokerX + 20, 155, '#e8913a', 2);
+  drawLabel(ctx, 350, 148, '① 发起投保 (邮件/API)', '#e8913a', 11);
+  // 经纪 → 保险公司
+  drawArrow(ctx, brokerX + 60, 180, insX - 10, 180, '#1a6fb5', 2);
+  drawLabel(ctx, 770, 173, '③ 邮件群发询价', '#1a6fb5', 11);
+
+  // 保险公司 核保
+  drawBox(ctx, insX - 50, 195, 120, 28, '#2d8c4a', '④ 核保评估', '#fff', 11);
+
+  // ---- 第二阶段: 报价 ----
+  drawArrow(ctx, insX - 30, 235, brokerX + 80, 235, '#2d8c4a', 2);
+  drawLabel(ctx, 770, 228, '⑤ 回复报价 (费率/保费/条件)', '#2d8c4a', 11);
+
+  // ---- AI 比价 ----
+  drawBox(ctx, brokerX - 20, 248, 220, 30, '#7b4fbf', '⑥ AI 解析 · 多保险公司比价看板', '#fff', 11);
+
+  // ---- 第三阶段: 确认 ----
+  drawArrow(ctx, brokerX + 20, 290, shipX - 10, 290, '#1a6fb5', 2);
+  drawLabel(ctx, 350, 283, '⑦ 推送最优方案', '#1a6fb5', 11);
+  drawArrow(ctx, shipX - 40, 315, brokerX + 20, 315, '#e8913a', 2);
+  drawLabel(ctx, 350, 308, '⑧ 确认/拒绝', '#e8913a', 11);
+
+  // ---- 第四阶段: 排分 ----
+  drawBox(ctx, brokerX - 100, 335, 380, 48, '#e8f4f8', '', '#333', 0);
+  drawLabel(ctx, brokerX + 40, 350, '⑨ 排分准备：确定承保份额 + Co-broker 分配 + Service Fee', '#1a6fb5', 11);
+  drawLabel(ctx, brokerX + 40, 370, '→ 生成 Placement (Closing Advice + Credit Note)', '#1a6fb5', 11);
+  drawArrow(ctx, brokerX + 100, 395, insX - 10, 395, '#1a6fb5', 2);
+  drawLabel(ctx, 810, 388, '保险公司确认', '#1a6fb5', 11);
+
+  // ---- 第五阶段: 出单 ----
+  drawBox(ctx, brokerX - 60, 412, 300, 50, '#d4e6f5', '', '#333', 0);
+  drawLabel(ctx, brokerX + 40, 428, '⑩ 批次出单 (Batch)', '#0b2b4a', 12);
+  drawLabel(ctx, brokerX + 40, 450, '条款库调用 → 字段填充 → 制裁筛查 → PDF生成', '#3a6d8c', 10);
+
+  // 分发箭头
+  drawArrow(ctx, brokerX - 40, 475, shipX, 475, '#e8913a', 2);
+  drawLabel(ctx, 350, 468, 'Schedule (COC+Debit)', '#e8913a', 10);
+  drawArrow(ctx, brokerX + 100, 495, insX - 10, 495, '#1a6fb5', 2);
+  drawLabel(ctx, 810, 488, 'Placement (CA+Credit)', '#1a6fb5', 10);
+
+  // ---- 第六阶段: 财务 ----
+  drawBox(ctx, brokerX - 60, 460, 300, 58, '#fdf2f2', '', '#333', 0);
+  var finY = 490;
+  drawLabel(ctx, brokerX + 40, finY - 4, '⑪ 财务收付', '#c44545', 12);
+  drawLabel(ctx, brokerX - 20, finY + 16, '应收: 船东→经纪 (保费)', '#c44545', 10);
+  drawLabel(ctx, brokerX + 120, finY + 16, '应付: 经纪→保险 (保费)', '#c44545', 10);
+  drawLabel(ctx, brokerX + 40, finY + 34, 'Co-broker 分配 · Service Fee 支付', '#c44545', 10);
+
+})();
+
+// ============================================================
+// 图2：批次单证结构
+// ============================================================
+(function() {
+  var c = document.getElementById('c2');
+  var ctx = c.getContext('2d');
+  var W = 1300, H = 500;
+  ctx.fillStyle = '#fafbfc';
+  ctx.fillRect(0, 0, W, H);
+
+  var cx = 650, topY = 50;
+
+  // 批次根节点
+  drawBox(ctx, cx - 100, topY, 200, 44, '#0b2b4a', '📦  Batch（批次）\n一次业务 = 一个批次', '#fff', 12);
+
+  // 分隔线向下
+  drawLine(ctx, [[cx, topY+44],[cx, topY+70]], '#8899aa', 2);
+  // 水平分隔
+  drawLine(ctx, [[cx-280, topY+70],[cx+280, topY+70]], '#8899aa', 2);
+  // 两路向下
+  drawLine(ctx, [[cx-220, topY+70],[cx-220, topY+95]], '#8899aa', 2);
+  drawLine(ctx, [[cx+220, topY+70],[cx+220, topY+95]], '#8899aa', 2);
+
+  // 左侧标签
+  drawBox(ctx, cx - 280, topY + 74, 120, 28, '#e8913a', '👤 船东侧', '#fff', 11);
+  // 右侧标签
+  drawBox(ctx, cx + 160, topY + 74, 120, 28, '#2d8c4a', '🏦 保险公司侧', '#fff', 11);
+
+  // Schedule 大框
+  var sX = cx - 300, sY = topY + 110;
+  drawBox(ctx, sX, sY, 200, 44, '#e8913a', '📄 Schedule', '#fff', 14);
+  // Placement 大框
+  var pX = cx + 100, pY = topY + 110;
+  drawBox(ctx, pX, pY, 200, 44, '#2d8c4a', '📄 Placement', '#fff', 14);
+
+  // COC 子框
+  drawLine(ctx, [[sX+100, sY+44],[sX+100, sY+65]], '#ccc', 2);
+  drawLine(ctx, [[sX-80, sY+65],[sX+280, sY+65]], '#ccc', 2);
+  drawLine(ctx, [[sX-80, sY+65],[sX-80, sY+82]], '#ccc', 2);
+  drawLine(ctx, [[sX+280, sY+65],[sX+280, sY+82]], '#ccc', 2);
+
+  drawBox(ctx, sX - 170, sY + 82, 180, 34, '#fdf0e6', 'Confirmation of Cover\n承保确认书', '#c56a1a', 11);
+  drawBox(ctx, sX + 90, sY + 82, 180, 34, '#fdf0e6', 'Debit Note\n保费应收账单', '#c56a1a', 11);
+
+  // COC 详细内容
+  var cocX = sX - 170, cocY = sY + 125;
+  drawLine(ctx, [[cocX+90, cocY-9],[cocX+90, cocY+6]], '#ddd', 1);
+  ctx.fillStyle = '#fef9f5';
+  roundRect(ctx, cocX - 30, cocY + 6, 420, 180, 6);
+  ctx.fill();
+  ctx.strokeStyle = '#e8d5c0';
+  ctx.lineWidth = 1;
+  roundRect(ctx, cocX - 30, cocY + 6, 420, 180, 6);
+  ctx.stroke();
+
+  var cocDetail = [
+    '📋 单证头部：经纪公司 · 保险公司 · 日期 · 编号',
+    '🚢 船舶信息：船名 · IMO · 船型 · 吨位 · 船龄 · 挂旗国',
+    '📝 承保信息：被保险人 · 保险期间 · 保额 · 免赔额 · 航区',
+    '📜 条款正文：Institute War Clauses 全文（中英对照）',
+    '   ├─ 市场通用条款 · 保险公司自有条款',
+    '   └─ 特别约定 · 制裁条款 · 解约条款',
+    '💰 Debit Note：保费金额 · 支付期限 · 银行账户'
+  ];
+  ctx.fillStyle = '#5a4530';
+  ctx.font = '11px "PingFang SC","Microsoft YaHei",sans-serif';
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'top';
+  for (var i = 0; i < cocDetail.length; i++) {
+    ctx.fillText(cocDetail[i], cocX - 22, cocY + 12 + i * 22);
+  }
+
+  // Placement 侧
+  var plX = pX, plY = sY + 44;
+  drawLine(ctx, [[plX+100, plY],[plX+100, plY+21]], '#ccc', 2);
+  drawLine(ctx, [[plX-50, plY+21],[plX+250, plY+21]], '#ccc', 2);
+  drawLine(ctx, [[plX-50, plY+21],[plX-50, plY+38]], '#ccc', 2);
+  drawLine(ctx, [[plX+250, plY+21],[plX+250, plY+38]], '#ccc', 2);
+
+  drawBox(ctx, plX - 130, plY + 38, 160, 34, '#e5f5ea', 'Closing Advice\n关账确认书', '#1a5c2a', 11);
+  drawBox(ctx, plX + 80, plY + 38, 160, 34, '#e5f5ea', 'Credit Note\n经纪费 + 服务费账单', '#1a5c2a', 11);
+
+  // CA 详细内容
+  var caX = plX - 130, caY = plY + 80;
+  drawLine(ctx, [[caX+80, caY-9],[caX+80, caY+6]], '#ddd', 1);
+  ctx.fillStyle = '#f6fcf8';
+  roundRect(ctx, caX - 30, caY + 6, 370, 140, 6);
+  ctx.fill();
+  ctx.strokeStyle = '#c8e0ce';
+  ctx.lineWidth = 1;
+  roundRect(ctx, caX - 30, caY + 6, 370, 140, 6);
+  ctx.stroke();
+
+  var caDetail = [
+    '📋 船舶信息 & 承保信息摘要',
+    '📜 条款摘要（确认性引用）',
+    '💰 Credit Note 费用构成：',
+    '   经纪佣金总额 = 保费 × 佣金率',
+    '   ├─ 本公司应收 = 总额 × 本公司%',
+    '   └─ Co-broker 应收 = 总额 × Co-broker%',
+    '   服务费 = 保费 × 服务费率',
+  ];
+  ctx.fillStyle = '#2a4a30';
+  ctx.font = '11px "PingFang SC","Microsoft YaHei",sans-serif';
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'top';
+  for (var i = 0; i < caDetail.length; i++) {
+    ctx.fillText(caDetail[i], caX - 22, caY + 12 + i * 20);
+  }
+
+  // 底部说明
+  drawLabel(ctx, cx, H - 25, '出单时系统同步生成 Schedule 和 Placement，分别交付船东与保险公司', '#889', 11);
+
+})();
+
+// ============================================================
+// 图3：排分机制 & 财务资金流向
+// ============================================================
+(function() {
+  var c = document.getElementById('c3');
+  var ctx = c.getContext('2d');
+  var W = 1300, H = 620;
+  ctx.fillStyle = '#fafbfc';
+  ctx.fillRect(0, 0, W, H);
+
+  // === 左侧：排分机制 ===
+  drawBox(ctx, 50, 18, 180, 28, '#1a6fb5', '排分机制 (Placement)', '#fff', 12);
+
+  // 保险公司拆分
+  var insSplit = [
+    {name: 'Lloyd\'s\nSynd. A', pct: '30%', y: 70},
+    {name: 'Lloyd\'s\nSynd. B', pct: '25%', y: 70},
+    {name: '伦敦\n保险公司C', pct: '25%', y: 70},
+    {name: '新加坡\n保险公司D', pct: '20%', y: 70},
+  ];
+  var baseX = 60;
+  for (var i = 0; i < 4; i++) {
+    var ix = baseX + i * 130;
+    drawBox(ctx, ix, insSplit[i].y, 110, 50, '#e8f0f8', insSplit[i].name, '#1a6fb5', 12);
+    drawBox(ctx, ix + 30, insSplit[i].y + 55, 50, 22, '#1a6fb5', insSplit[i].pct, '#fff', 12);
+    if (i < 3) {
+      ctx.fillStyle = '#889';
+      ctx.font = '16px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('+', ix + 115, insSplit[i].y + 28);
+    }
+    if (i === 3) {
+      ctx.fillText('= 100%', ix + 110, insSplit[i].y + 28);
+    }
+  }
+
+  // Co-broker 框
+  drawBox(ctx, 50, 160, 140, 28, '#e8913a', '🤝 Co-broker', '#fff', 11);
+  drawBox(ctx, 60, 195, 130, 48, '#fef5ee', '共同经纪人\n经纪费分配', '#b85a10', 11);
+  drawLabel(ctx, 130, 255, '本公司 60% : Co-broker 40%', '#e8913a', 11);
+  drawArrow(ctx, 190, 220, 280, 220, '#e8913a', 1.5);
+
+  // Service Fee 框
+  drawBox(ctx, 280, 160, 130, 28, '#7b4fbf', '💼 Service Fee', '#fff', 11);
+  drawBox(ctx, 290, 195, 120, 48, '#f5f0fa', '第三方合作方\n服务费', '#5a2d8a', 11);
+  drawLabel(ctx, 355, 255, '保费 × 2% 或固定金额', '#7b4fbf', 10);
+  drawArrow(ctx, 410, 220, 500, 220, '#7b4fbf', 1.5);
+
+  // Placement 生成
+  drawDashedBox(ctx, 500, 130, 170, 150, '#1a6fb5', 6);
+  drawLabel(ctx, 585, 155, '📄 Placement', '#1a6fb5', 13);
+  drawLabel(ctx, 585, 180, 'Closing Advice', '#3a6d8c', 11);
+  drawLabel(ctx, 585, 200, 'Credit Note', '#3a6d8c', 11);
+  drawLabel(ctx, 585, 225, '(含经纪费分配方案', '#5a6d80', 10);
+  drawLabel(ctx, 585, 242, ' 与服务费明细)', '#5a6d80', 10);
+
+  drawArrow(ctx, 670, 200, 730, 200, '#1a6fb5', 2);
+  drawBox(ctx, 730, 175, 140, 50, '#2d8c4a', '保险公司确认\n(抄送 Co-broker)', '#fff', 11);
+
+  // === 右侧：资金流向 ===
+  var rightX = 50, rightY = 320;
+  drawBox(ctx, rightX, rightY, 180, 28, '#c44545', '💰 财务资金流向', '#fff', 12);
+
+  // 资金流一：保费
+  var fy1 = rightY + 50;
+  drawBox(ctx, rightX + 100, fy1, 80, 34, '#e8913a', '船东', '#fff', 13);
+  drawArrow(ctx, rightX + 180, fy1 + 17, rightX + 310, fy1 + 17, '#c44545', 3);
+  drawLabel(ctx, rightX + 245, fy1 + 5, '保费 (Debit Note)', '#c44545', 11);
+  drawBox(ctx, rightX + 310, fy1, 130, 34, '#1a6fb5', '经纪公司', '#fff', 13);
+  drawArrow(ctx, rightX + 440, fy1 + 17, rightX + 570, fy1 + 17, '#c44545', 3);
+  drawLabel(ctx, rightX + 505, fy1 + 5, '保费 (应付)', '#c44545', 11);
+  drawBox(ctx, rightX + 570, fy1, 90, 34, '#2d8c4a', '保险公司', '#fff', 13);
+
+  // 资金流二：佣金
+  var fy2 = fy1 + 70;
+  drawBox(ctx, rightX + 570, fy2, 90, 34, '#2d8c4a', '保险公司', '#fff', 13);
+  drawArrow(ctx, rightX + 570, fy2 + 17, rightX + 440, fy2 + 17, '#7b4fbf', 3);
+  drawLabel(ctx, rightX + 475, fy2 + 5, '经纪佣金', '#7b4fbf', 11);
+  drawBox(ctx, rightX + 310, fy2, 130, 34, '#1a6fb5', '经纪公司', '#fff', 13);
+
+  // 佣金分流
+  drawArrow(ctx, rightX + 360, fy2 + 34, rightX + 360, fy2 + 64, '#7b4fbf', 2);
+  drawLine(ctx, [[rightX+240, fy2+64],[rightX+480, fy2+64]], '#7b4fbf', 1.5);
+  drawLine(ctx, [[rightX+240, fy2+64],[rightX+240, fy2+78]], '#7b4fbf', 1.5);
+  drawLine(ctx, [[rightX+480, fy2+64],[rightX+480, fy2+78]], '#7b4fbf', 1.5);
+
+  drawBox(ctx, rightX + 100, fy2 + 78, 140, 34, '#fef5ee', 'Co-broker', '#b85a10', 13);
+  drawLabel(ctx, rightX + 170, fy2 + 96, '(按比例分配)', '#b85a10', 10);
+  drawBox(ctx, rightX + 420, fy2 + 78, 200, 34, '#e5f5ea', '本公司 (经纪费收入)', '#1a5c2a', 13);
+
+  // 资金流三：服务费
+  var fy3 = fy2 + 150;
+  drawBox(ctx, rightX + 310, fy3, 130, 34, '#1a6fb5', '经纪公司', '#fff', 13);
+  drawArrow(ctx, rightX + 310, fy3 + 17, rightX + 140, fy3 + 17, '#e88', 2.5);
+  drawLabel(ctx, rightX + 210, fy3 + 5, '服务费 (Service Fee)', '#c44545', 11);
+  drawBox(ctx, rightX + 40, fy3, 100, 34, '#fdf2f2', '合作方', '#a33', 13);
+
+  // 底部公式
+  drawDashedBox(ctx, rightX + 300, fy3 + 60, 350, 36, '#c44545', 6);
+  drawLabel(ctx, rightX + 475, fy3 + 80, '本公司净收入 = 本公司经纪费 − 服务费支出', '#c44545', 13);
+
+})();
+
+// ============================================================
+// 图4：出单执行流程（八步）
+// ============================================================
+(function() {
+  var c = document.getElementById('c4');
+  var ctx = c.getContext('2d');
+  var W = 1300, H = 440;
+  ctx.fillStyle = '#fafbfc';
+  ctx.fillRect(0, 0, W, H);
+
+  // 触发条件
+  drawBox(ctx, 400, 20, 500, 34, '#fdf2f2', '⚡ 触发条件：船东已确认 ✓   +   保险公司已排分 ✓', '#c44', 13);
+
+  var steps = [
+    {n:'①', title:'出单触发', desc:'两条件满足\n自动启动', color:'#0b2b4a'},
+    {n:'②', title:'匹配条款方案', desc:'「保险公司+险种\n+船型」→查条款库', color:'#1a6fb5'},
+    {n:'③', title:'条款库查询', desc:'获取条款全文\n(中英)+可变字段', color:'#1a6fb5'},
+    {n:'④', title:'字段填充', desc:'实际数据→替换\n条款占位符', color:'#2d8c4a'},
+    {n:'⑤', title:'单证组装', desc:'同步组装 Schedule\n+ Placement', color:'#2d8c4a'},
+    {n:'⑥', title:'制裁筛查', desc:'OFAC/UN/EU\n自动检查', color:'#e8913a'},
+    {n:'⑦', title:'PDF 生成', desc:'电子签章\n水印加密', color:'#7b4fbf'},
+    {n:'⑧', title:'分发', desc:'Schedule→船东\nPlacement→保司', color:'#c44545'},
+  ];
+
+  var startX = 70, stepW = 128, stepH = 100, gap = 12;
+  for (var i = 0; i < steps.length; i++) {
+    var sx = startX + i * (stepW + gap);
+    var sy = 80;
+    // step box
+    drawBox(ctx, sx, sy, stepW, stepH, steps[i].color, '', '#fff', 0);
+    // number circle
+    ctx.fillStyle = 'rgba(255,255,255,0.25)';
+    ctx.beginPath();
+    ctx.arc(sx + stepW/2, sy + 24, 16, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 16px "PingFang SC","Microsoft YaHei",sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(steps[i].n, sx + stepW/2, sy + 24);
+    // title
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 13px "PingFang SC","Microsoft YaHei",sans-serif';
+    ctx.fillText(steps[i].title, sx + stepW/2, sy + 52);
+    // desc
+    ctx.fillStyle = 'rgba(255,255,255,0.85)';
+    ctx.font = '10px "PingFang SC","Microsoft YaHei",sans-serif';
+    var descLines = steps[i].desc.split('\n');
+    for (var dl = 0; dl < descLines.length; dl++) {
+      ctx.fillText(descLines[dl], sx + stepW/2, sy + 72 + dl * 15);
+    }
+    // arrow
+    if (i < steps.length - 1) {
+      drawArrow(ctx, sx + stepW + 2, sy + stepH/2, sx + stepW + gap - 3, sy + stepH/2, '#8899aa', 2);
+    }
+  }
+
+  // 下方流程说明
+  var flowY = 220;
+  // 条款库框
+  drawDashedBox(ctx, 70, flowY, 650, 60, '#7b4fbf', 6);
+  drawBox(ctx, 80, flowY + 8, 100, 28, '#7b4fbf', '📚 条款库', '#fff', 11);
+  drawLabel(ctx, 430, flowY + 22, 'Institute War Clauses · 市场通用条款 · 保险公司自有条款 · 可变字段管理', '#5a2d8a', 11);
+  drawLabel(ctx, 430, flowY + 42, '按「保险公司 × 险种 × 船型」匹配默认条款组合方案', '#5a2d8a', 11);
+
+  drawArrow(ctx, 720, flowY + 30, 770, flowY + 30, '#7b4fbf', 2);
+
+  // 出单结果框
+  drawDashedBox(ctx, 770, flowY, 460, 60, '#2d8c4a', 6);
+  drawBox(ctx, 780, flowY + 8, 80, 28, '#2d8c4a', '📄 出单结果', '#fff', 11);
+  drawLabel(ctx, 1000, flowY + 22, 'Schedule (COC + Debit Note) → API/邮件发送船东', '#1a5c2a', 11);
+  drawLabel(ctx, 1000, flowY + 42, 'Placement (CA + Credit Note) → 邮件发送保险公司 + 抄送 Co-broker', '#1a5c2a', 11);
+
+  // 底部数据流
+  var dataY = 320;
+  drawBox(ctx, 100, dataY, 140, 34, '#e8913a', '船东投保数据', '#fff', 12);
+  drawArrow(ctx, 240, dataY + 17, 310, dataY + 17, '#889', 2);
+  drawBox(ctx, 310, dataY, 140, 34, '#1a6fb5', '结构化询价单', '#fff', 12);
+  drawArrow(ctx, 450, dataY + 17, 520, dataY + 17, '#889', 2);
+  drawBox(ctx, 520, dataY, 160, 34, '#2d8c4a', '条款匹配+字段填充', '#fff', 12);
+  drawArrow(ctx, 680, dataY + 17, 750, dataY + 17, '#889', 2);
+  drawBox(ctx, 750, dataY, 130, 34, '#c44545', '制裁筛查', '#fff', 12);
+  drawArrow(ctx, 880, dataY + 17, 950, dataY + 17, '#889', 2);
+  drawBox(ctx, 950, dataY, 120, 34, '#7b4fbf', 'PDF 生成', '#fff', 12);
+
+  // 底部标注
+  drawLabel(ctx, 650, dataY + 65, '邮件路径(AI解析) / API路径(结构化推送) 双通道进入，统一走条款库→组装→筛查→生成→分发流程', '#889', 11);
+
+})();
+
+// ============================================================
+// 图5：理赔协调流程
+// ============================================================
+(function() {
+  var c = document.getElementById('c5');
+  var ctx = c.getContext('2d');
+  var W = 1300, H = 460;
+  ctx.fillStyle = '#fafbfc';
+  ctx.fillRect(0, 0, W, H);
+
+  // 三个泳道
+  var laneY = 50;
+  var laneColors = ['#fef5ee', '#eef5fb', '#f0faf4'];
+  var laneTitles = ['🚢  船东', '🏢  经纪公司（我方）', '🏦  保险公司'];
+  var laneTitleColors = ['#e8913a', '#1a6fb5', '#2d8c4a'];
+
+  for (var li = 0; li < 3; li++) {
+    ctx.fillStyle = laneColors[li];
+    var ly = laneY + li * 130;
+    roundRect(ctx, 20, ly, 1260, 126, 6);
+    ctx.fill();
+    drawBox(ctx, 30, ly + 4, 110, 24, laneTitleColors[li], laneTitles[li], '#fff', 11);
+  }
+
+  // 步骤
+  var claimSteps = [
+    {x: 180, w: 70, label:'① 出险报案', from:'ship', to:'broker', icons:['📞']},
+    {x: 290, w: 70, label:'② 登记案件\n关联保单', from:'broker', to:'broker'},
+    {x: 400, w: 80, label:'③ 生成材料清单\n发送船东', from:'broker', to:'ship'},
+    {x: 520, w: 70, label:'④ 提交材料', from:'ship', to:'broker'},
+    {x: 630, w: 70, label:'⑤ 转报案\n打包发送', from:'broker', to:'insurer'},
+    {x: 740, w: 70, label:'⑥ 立案\n指派查勘', from:'insurer', to:'insurer'},
+    {x: 850, w: 80, label:'⑦ 检验查勘\n(Surveyor)', from:'broker', to:'insurer'},
+    {x: 970, w: 70, label:'⑧ 定损\n理算', from:'insurer', to:'insurer'},
+    {x: 1080, w: 90, label:'⑨ 赔付决定\n⑩ 通知船东', from:'insurer', to:'ship'},
+    {x: 1200, w: 55, label:'⑪ 结案\n归档', from:'broker', to:'broker'},
+  ];
+
+  for (var si = 0; si < claimSteps.length; si++) {
+    var s = claimSteps[si];
+    var sy = laneY + 48;
+    var bw = s.w, bh = 46;
+
+    // 确定垂直位置：经纪泳道居中
+    var boxY;
+    if (s.from === 'ship' && s.to === 'broker') boxY = laneY + 35;
+    else if (s.from === 'broker' && s.to === 'ship') boxY = laneY + 35;
+    else if (s.from === 'insurer' || s.to === 'insurer') {
+      if (s.from === 'insurer' && s.to === 'insurer') boxY = laneY + 210;
+      else boxY = laneY + 120;
+    } else {
+      boxY = laneY + 80;
+    }
+
+    var color = '#1a6fb5';
+    if (s.from === 'insurer' || s.to === 'insurer') {
+      if (s.from === 'insurer' && s.to === 'insurer') color = '#2d8c4a';
+      else color = '#2d8c4a';
+    }
+    if (s.from === 'ship' || s.to === 'ship') {
+      if (s.label.indexOf('报案') > -1) color = '#e8913a';
+    }
+
+    drawBox(ctx, s.x, sy, bw, bh, color, s.label, '#fff', 9);
+
+    if (si < claimSteps.length - 1 && s.label !== '⑪ 结案') {
+      drawArrow(ctx, s.x + bw + 2, sy + bh/2, claimSteps[si+1].x - 2, sy + bh/2, '#8899aa', 1.5);
+    }
+  }
+
+  // 状态机
+  var statusY = 360;
+  drawLabel(ctx, 650, statusY, '📊  理赔状态跟踪', '#333', 13);
+  var statuses = ['已报案','材料收集中','已转报保司','查勘中','定损中','待赔付','已结案'];
+  var statusColors = ['#e8913a','#e8913a','#1a6fb5','#2d8c4a','#2d8c4a','#7b4fbf','#0b2b4a'];
+  var sxStart = 120;
+  for (var st = 0; st < statuses.length; st++) {
+    var sw = 120, sh = 33;
+    var stx = sxStart + st * (sw + 18);
+    drawBox(ctx, stx, statusY + 22, sw, sh, statusColors[st], statuses[st], '#fff', 12);
+    if (st < statuses.length - 1) {
+      drawArrow(ctx, stx + sw + 2, statusY + 22 + sh/2, stx + sw + 16, statusY + 22 + sh/2, '#8899aa', 1.5);
+    }
+    // 底部标注
+    var notes = ['船东通知','船东补充','保险公司','第三方检验','保险公司','保险公司','经纪归档'];
+    drawLabel(ctx, stx + sw/2, statusY + 65, notes[st], '#889', 10);
+  }
+
+})();
+</script>
+</body>
+</html>
